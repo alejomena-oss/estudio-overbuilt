@@ -2,10 +2,10 @@
   python comprueba.py escena.zip
   python comprueba.py --apunta 2,3,1 hacia 0,0.5,0      rot de un foco en 2,3,1 para que alumbre a 0,0.5,0"""
 import json, math, re, sys, zipfile
-MAT = {'original', 'acero', 'cepillado', 'aluminio', 'anodizado', 'laton', 'cobre', 'fundicion', 'pintura', 'mate', 'plastico', 'impresion', 'goma', 'carbono', 'vidrio', 'madera', 'ceramica', 'propia', 'luz', 'oculto'}
-ENT = {'estudio', 'oscuro', 'mesa', 'taller', 'dia', 'atardecer', 'recorte'}; MODOS = {'envolver', 'frente', 'atras', 'izquierda', 'derecha', 'arriba', 'abajo'}
+MAT = {'original', 'acero', 'cepillado', 'aluminio', 'anodizado', 'laton', 'cobre', 'fundicion', 'pintura', 'mate', 'plastico', 'impresion', 'goma', 'carbono', 'vidrio', 'madera', 'ceramica', 'nieve', 'propia', 'luz', 'oculto'}
+ENT = {'estudio', 'oscuro', 'mesa', 'taller', 'dia', 'atardecer', 'nieve', 'recorte'}; MODOS = {'envolver', 'frente', 'atras', 'izquierda', 'derecha', 'arriba', 'abajo'}
 EXT = ('.stl', '.step', '.stp', '.obj', '.3mf', '.ply', '.glb'); IMG = ('.png', '.jpg', '.jpeg', '.webp', '.svg')
-CAMPOS = {'raiz': {'nombre', 'k', 'entorno', 'objetos', 'camara', 'salida', 'movs', 'instante', 'v', 'estudio'}, 'entorno': {'id', 'color', 'giro', 'luz', 'exposicion', 'sombra'}, 'objeto': {'id', 'nombre', 'modelo', 'pos', 'rot', 'esc', 'visible', 'mat', 'luz', 'piezas'},
+CAMPOS = {'raiz': {'nombre', 'k', 'entorno', 'objetos', 'camara', 'salida', 'movs', 'instante', 'v', 'estudio'}, 'entorno': {'id', 'color', 'giro', 'luz', 'exposicion', 'sombra', 'sol', 'nubes'}, 'objeto': {'id', 'nombre', 'modelo', 'pos', 'rot', 'esc', 'visible', 'mat', 'luz', 'piezas'},
           'luz': {'tipo', 'color', 'fuerza', 'suave', 'sigue'}, 'material': {'tipo', 'color', 'rug', 'img', 'fuerza'}, 'img': {'id', 'modo', 'mapas', 'tam', 'mx', 'my', 'giro', 'tinta', 'asp', 'prof'}, 'camara': {'pos', 'mira', 'lente', 'desenfoque', 'foco'},
           'salida': {'destino', 'pc', 'tipo', 'formato', 'res', 'ancho', 'alto', 'calidad', 'fps', 'modo', 'seg', 'sentido', 'estela', 'claves'}, 'clave': {'seg', 'camara', 'objetos'}, 'pose': {'pos', 'rot', 'esc'}, 'mov': {'id', 'nombre', 'objeto', 'piezas', 'con', 'piv', 'pivf', 'ejeP', 'tipo', 'eje', 'vuelta', 'sentido', 'rep', 'suave', 'espera', 'claves'}, 'posicion': {'pos', 'rot', 'seg'}}
 
@@ -115,7 +115,7 @@ def revisa(ruta):
         for i, c in enumerate(m.get('claves') or [], 1):
             if campos(c, 'posicion', f'{d}, posición {i}'):
                 vec(c.get('pos'), 3, f'{d}, posición {i}.pos'); vec(c.get('rot'), 4, f'{d}, posición {i}.rot')
-                if isinstance(c.get('pos'), list) and any(isinstance(x, (int, float)) and abs(x) > 20 for x in c['pos']): ojo.append(f'{d}, posición {i}: pos son metros del modelo, no milímetros')
+                if isinstance(c.get('pos'), list) and any(isinstance(x, (int, float)) and abs(x) > 20 for x in c['pos']) and not any(q.startswith(d) and 'son metros' in q for q in ojo): ojo.append(f'{d}, posición {i}: pos son metros del modelo, no milímetros')
     if L and S.get('tipo') == 'foto' and not J.get('instante'): ojo.append('es una foto con movimientos y sin «instante»: saldrá en la posición 1')
     usados = {str(o.get('modelo')) for o in O} | {str(f) for o in O for m in (o.get('mat') or {}).values() if isinstance(m, dict) for f in ((m.get('img') or {}).get('mapas') or {}).values()}
     for f in F:

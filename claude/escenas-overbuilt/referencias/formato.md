@@ -20,11 +20,13 @@ También vale un `.json` suelto si todos los modelos ya están en la biblioteca 
 ## entorno
 | Campo | Valores | Por defecto |
 |---|---|---|
-| `id` | `estudio` (fondo infinito claro), `oscuro` (fondo negro con dos tiras de luz), `mesa` (madera con luz de ventana), `taller` (hormigón y ladrillo), `dia`, `atardecer` (asfalto y cielo), `recorte` (sin fondo; en foto sale PNG transparente) | `estudio` |
-| `color` | `"#rrggbb"` del fondo o la pared. No hace nada en `dia` ni `atardecer` | el suyo |
+| `id` | `estudio` (fondo infinito claro), `oscuro` (fondo negro con dos tiras de luz), `mesa` (madera con luz de ventana), `taller` (hormigón y ladrillo), `dia`, `atardecer` (asfalto y cielo), `nieve` (llanura nevada y cielo de montaña, desde la 1.22), `recorte` (sin fondo; en foto sale PNG transparente) | `estudio` |
+| `color` | `"#rrggbb"` del fondo o la pared. No hace nada en exteriores | el suyo |
 | `giro` | grados: gira las luces del escenario alrededor del objeto | 0 |
 | `luz` | multiplica las luces del escenario. 0 las apaga | 1 |
 | `exposicion` | pasos de fotografía, de -2 a 2 | 0 |
+| `sol` | en exteriores: altura del sol en grados, de 2 a 80. Bajo saca el relieve y alarga sombras | 42, 7 y 24 |
+| `nubes` | en exteriores: 0 despejado, 1 cubierto | 0; en `nieve`, 0.4 |
 | `sombra` | solo en `recorte`: sombra en el suelo | true |
 
 En vídeo, `recorte` da dos archivos (desde la 1.19): un `.mov` transparente para montar y un `.mp4` sobre `color` (blanco si no se pone). Si la pieza flota o gira en el aire, `sombra: false`.
@@ -68,7 +70,7 @@ Un objeto con `luz` en vez de `modelo`:
 | `fundicion` | hierro fundido | `madera` | madera |
 | `pintura` | brillo, tipo coche | `ceramica` | cerámica |
 | `propia` | liso, sin nada | `luz` | la pieza brilla; admite `fuerza` |
-| `oculto` | esconde esa pieza | | |
+| `oculto` | esconde esa pieza | `nieve` | nieve con grano y destellos |
 
 ### Imágenes sobre un material
 ```json

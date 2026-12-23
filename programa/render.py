@@ -24,7 +24,7 @@ MAT = {  # tipo: (metal, rugosidad, color, barniz)
     'acero': (1, .08, '#d3d0cb', 0), 'cepillado': (1, .27, '#c9c8c6', 0), 'aluminio': (1, .32, '#dcdddd', 0), 'anodizado': (1, .34, '#c0281c', 0),
     'laton': (1, .16, '#e3bd70', 0), 'cobre': (1, .18, '#e09a78', 0), 'fundicion': (.85, .5, '#3a3a3b', 0), 'pintura': (0, .38, '#c0281c', 1), 'mate': (0, .62, '#30343a', 0),
     'propia': (0, .5, '#ffffff', 0), 'plastico': (0, .34, '#17181a', 0), 'impresion': (0, .42, '#e8662a', 0), 'goma': (0, .78, '#141414', 0), 'carbono': (.2, .35, '#0d0e10', 1), 'vidrio': (0, 0, '#ffffff', 0),
-    'madera': (0, .42, '#9a6b42', 0), 'ceramica': (0, .16, '#e9e5dc', .5), 'luz': (0, 1, '#ffd9a0', 0)}
+    'nieve': (0, .55, '#eef3fa', 0), 'madera': (0, .42, '#9a6b42', 0), 'ceramica': (0, .16, '#e9e5dc', .5), 'luz': (0, 1, '#ffd9a0', 0)}
 
 
 class N:  # ayudante para nodos
@@ -49,6 +49,13 @@ def rampa(m, f, pts):
     while len(e) < len(pts): e.new(.5)
     for q, (p, c) in zip(e, pts): q.position = p; q.color = c if len(c) == 4 else (*c, 1)
     return r.outputs[0]
+
+
+def grano_nieve(m, pos, k=1):  # nieve: relieve a tres escalas; en metros de escena
+    a = m.n('TexNoise', {'Vector': pos, 'Scale': 14 * k, 'Detail': 6, 'Roughness': .62}).outputs[0]; b = m.n('TexNoise', {'Vector': pos, 'Scale': 240 * k, 'Detail': 3}).outputs[0]
+    n = m.n('Bump', {'Height': a, 'Strength': .35, 'Distance': .02 / k}).outputs[0]; n = m.n('Bump', {'Height': b, 'Strength': .28, 'Distance': .0022 / k, 'Normal': n}).outputs[0]
+    v = m.n('TexVoronoi', {'Vector': pos, 'Scale': 420 * k}).outputs['Color']; g = m.n('MapRange', {0: m.n('SeparateXYZ', {0: v}).outputs[0], 1: .93, 2: .97, 3: 0, 4: 1}).outputs[0]  # cristales sueltos que brillan
+    return {'Normal': n, 'Coat Weight': m.n('Math', {0: g, 1: .6}, operation='MULTIPLY').outputs[0], 'Coat Roughness': .12, 'Coat Normal': m.n('VectorMath', {0: m.n('VectorMath', {0: v, 1: (.5, .5, 0)}, operation='SUBTRACT').outputs[0]}, operation='NORMALIZE').outputs[0], 'Subsurface Weight': .35, 'Subsurface Radius': (.5, .75, 1.), 'Subsurface Scale': .02 / k}
 
 
 def con_imagen(m, g, co, c, metal, rug):
@@ -129,6 +136,7 @@ def material(d, ancla, esc, cache={}):
     elif tipo == 'madera':
         v = m.n('Mapping', {'Vector': pos, 'Scale': (1.2, 9, 9)}).outputs[0]; r = m.n('TexNoise', {'Vector': v, 'Scale': 2.2, 'Detail': 8, 'Distortion': .6})
         c = rampa(m, r.outputs[0], [(.3, tuple(a * .35 for a in c[:3])), (.65, c)])
+    elif tipo == 'nieve': x = grano_nieve(m, pos); bar = x.pop('Coat Weight'); x['Coat Roughness'] = .12
     elif tipo == 'vidrio': x.update({'Transmission Weight': 1, 'IOR': 1.45})
     elif tipo == 'luz':
         cache[k] = m.sal(m.n('Emission', {'Color': c, 'Strength': 8 * d.get('fuerza', 1)}).outputs[0]); return cache[k]
@@ -194,10 +202,19 @@ def asfalto(m, mojado):
 def plano(x, y, m): return malla('suelo', [(-x, -y, 0), (x, -y, 0), (x, y, 0), (-x, y, 0)], [(0, 1, 2, 3)], m)
 
 
-def cielo(elev, disco, fuerza):
+def cielo(elev, disco, fuerza, nubes=0, alto=200, polvo=None):
     w = D.worlds.new('w'); sc.world = w; m = N('', w)
-    s = m.n('TexSky', sky_type='NISHITA', sun_elevation=math.radians(elev), sun_rotation=math.radians(-55) - G, sun_size=math.radians(disco), altitude=200, air_density=1, dust_density=1.6 if elev < 15 else .8)
-    m.t.links.new(m.n('Background', {0: s.outputs[0], 1: fuerza * LUZ}).outputs[0], m.n('OutputWorld').inputs[0])
+    s = m.n('TexSky', sky_type='NISHITA', sun_elevation=math.radians(elev), sun_rotation=math.radians(-55) - G, sun_size=math.radians(disco), altitude=alto, air_density=1, dust_density=polvo if polvo is not None else 1.6 if elev < 15 else .8)
+    c = s.outputs[0]
+    if nubes > .01:  # techo de nubes visto en perspectiva: más juntas hacia el horizonte
+        d = m.n('TexCoord').outputs['Generated']; q = m.n('SeparateXYZ', {0: d}).outputs; h = m.n('Math', {0: m.n('Math', {0: q[2], 1: 0.}, operation='MAXIMUM').outputs[0], 1: .1}, operation='ADD').outputs[0]
+        uv = m.n('CombineXYZ', {0: m.n('Math', {0: q[0], 1: h}, operation='DIVIDE').outputs[0], 1: m.n('Math', {0: q[1], 1: h}, operation='DIVIDE').outputs[0]}).outputs[0]; uv = m.n('Mapping', {'Vector': uv, 'Scale': (.55, .95, 1), 'Rotation': (0, 0, .5), 'Location': (3.1, 1.7, 0)}).outputs[0]
+        f = m.n('TexNoise', {'Vector': uv, 'Scale': 1.15, 'Detail': 12, 'Roughness': .58, 'Distortion': .35}).outputs[0]; k = m.n('MapRange', {0: f, 1: .66 - .3 * nubes, 2: .86 - .3 * nubes, 3: 0, 4: 1}, interpolation_type='SMOOTHSTEP').outputs[0]
+        k = m.n('Math', {0: k, 1: m.n('MapRange', {0: q[2], 1: 0, 2: .12, 3: 0, 4: .92}).outputs[0]}, operation='MULTIPLY').outputs[0]
+        w0 = math.sin(math.radians(elev))
+        l = m.n('MapRange', {0: f, 1: .5, 2: .95 - .2 * nubes, 3: 1.15, 4: .62}).outputs[0]; col0 = tuple(a * (3.4 + 9 * w0) for a in (1, .9 + .09 * min(1, w0 * 2.5), .8 + .2 * min(1, w0 * 2.5)))
+        c = m.n('MixRGB', {0: k, 1: c, 2: m.n('VectorMath', {0: col0, 'Scale': l}, operation='SCALE').outputs[0]}).outputs[0]
+    m.t.links.new(m.n('Background', {0: c, 1: fuerza * LUZ}).outputs[0], m.n('OutputWorld').inputs[0])
 
 
 G = math.radians(ENT.get('giro', 0)); eid = ENT.get('id', 'estudio'); color = ENT.get('color')
@@ -227,7 +244,9 @@ elif eid == 'taller':
     for i, xx in enumerate((-2.4, 0, 2.4)): area((xx, .2, 3.5), (xx, .2, 0), .16, 4.6, 125, (.9, .96, 1), True)
     area((-4.5, 2.8, 1.8), (0, 0, .5), 1, 1.6, 150, (1, .62, .3)); area((3.6, -3.4, 2.2), (0, 0, .4), 1.6, 1.6, 110, (.85, .92, 1)); tiras(40)
 elif eid in ('dia', 'atardecer'):
-    m = N('suelo'); plano(900, 900, m.sal(asfalto(m, .5 if eid == 'atardecer' else 0))); cielo(*((42, .6, .095) if eid == 'dia' else (7, 1.2, .3)))
+    m = N('suelo'); plano(900, 900, m.sal(asfalto(m, .5 if eid == 'atardecer' else 0))); e = float(ENT.get('sol') if ENT.get('sol') is not None else 42 if eid == 'dia' else 7); cielo(e, .6 if e > 15 else 1.2, .095 + .205 * max(0, min(1, (25 - e) / 18)), ENT.get('nubes') or 0)
+elif eid == 'nieve':
+    m = N('suelo'); plano(900, 900, m.sal(principled(m, 0, .55, rgb('#eef3fa'), **{**grano_nieve(m, m.n('TexCoord').outputs['Object'])}).outputs[0])); e = float(ENT.get('sol') if ENT.get('sol') is not None else 24); cielo(e, .6 if e > 15 else 1.2, .07 + .15 * max(0, min(1, (25 - e) / 18)), ENT.get('nubes') if ENT.get('nubes') is not None else .4, 1800, .35)
 else:  # recorte: fondo transparente con sombra
     sc.render.film_transparent = True; mundo((.8, .86, 1), .5)
     if ENT.get('sombra', True): m = N('s'); plano(30, 30, m.sal(principled(m, 0, .6, (.8, .8, .8, 1)).outputs[0])).is_shadow_catcher = True
@@ -249,10 +268,10 @@ def pose_mov(m, t):  # igual que poseMov() en app.js
         a = 2 * math.pi * max(0, t) / m['vuelta'] * (-1 if m.get('sentido') == -1 else 1); q = Quaternion(Vector(m['eje']).normalized(), a); return Z['pos'], [q.x, q.y, q.z, q.w]
     K = m.get('claves') or [Z]
     if len(K) < 2 or t <= 0: return K[0]['pos'], K[0]['rot']
-    D = [max(.05, k.get('seg') or 1) for k in K[1:]]; T = sum(D); rep = m.get('rep', 'vaiven')
+    D = [max(.001, k.get('seg') or 1) for k in K[1:]]; T = sum(D); rep = m.get('rep', 'vaiven')
     if rep == 'una': t = min(t, T)
     elif rep == 'vaiven': t %= 2 * T; t = 2 * T - t if t > T else t
-    else: D.append(max(.05, K[0].get('seg') or D[-1])); K = [*K, K[0]]; t %= T + D[-1]
+    else: D.append(max(.001, K[0].get('seg') or D[-1])); K = [*K, K[0]]; t %= T + D[-1]
     i = 0
     while i < len(D) - 1 and t > D[i]: t -= D[i]; i += 1
     u = min(1, t / D[i]); u = u * u * (3 - 2 * u) if m.get('suave', True) else u; a, b = K[i], K[i + 1]; q = Quaternion((a['rot'][3], *a['rot'][:3])).slerp(Quaternion((b['rot'][3], *b['rot'][:3])), u)

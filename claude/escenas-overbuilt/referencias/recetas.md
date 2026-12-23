@@ -48,3 +48,6 @@ Plano fijo con algo moviéndose: 3 a 5 s. Recorrido: 2 a 3 s por tramo. Menos de
 - Pieza tumbada: el GLB venía con Z arriba. Gíralo o exporta en STL.
 - En el vídeo, algo salta a su sitio original: faltaba repetirlo en esa clave.
 - La cámara atraviesa el objeto: el camino entre claves es una curva; mete una intermedia por fuera.
+
+## Que algo avance por un terreno
+Deja el vehículo y la cámara quietos y mueve el terreno (`movs` sobre el terreno, `suave: false`, `rep: "una"`): la cámara va "montada" en el vehículo y el horizonte cabecea solo. Para que haga bucle, el terreno se repite cada `velocidad × duración` metros. El contacto se calcula, no se hace a ojo: apoya la pieza como un sólido rígido sobre el perfil del suelo, saca altura y ángulo en cada instante y escríbelos como `claves` (30 por segundo). Escenario `nieve`, `dia` o `atardecer`; pon todo unos metros por encima de y = 0 para que el suelo del escenario quede tapado y solo haga de horizonte. Detrás, montañas quietas a cientos de metros.
