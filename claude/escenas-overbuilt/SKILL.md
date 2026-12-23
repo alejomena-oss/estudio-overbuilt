@@ -1,6 +1,6 @@
 ---
 name: escenas-overbuilt
-description: Prepara escenas 3D (fotos y vídeos de producto, despieces, giros, recorridos de cámara) para el programa Estudio Overbuilt. Úsala cuando pidan una escena, un render o una animación para el estudio, o pasen modelos STL, STEP, OBJ, 3MF, PLY o GLB para renderizar.
+description: Prepara escenas 3D (fotos y vídeos de producto, mecanismos en movimiento, despieces, giros, recorridos de cámara) para el programa Estudio Overbuilt. Úsala cuando pidan una escena, un render o una animación para el estudio, o pasen modelos STL, STEP, OBJ, 3MF, PLY o GLB para renderizar.
 ---
 
 # Escenas para Estudio Overbuilt
@@ -12,7 +12,7 @@ Programa: https://github.com/alejomena-oss/estudio-overbuilt/releases/latest
 ## Cómo trabajar
 
 1. **Mira qué te dan.** Modelos propios: úsalos tal cual (STL, STEP, OBJ, 3MF, PLY, GLB). Si no hay modelo, constrúyelo (abajo). Si falta algo que cambie el resultado (foto o vídeo, formato, qué piezas se mueven), pregunta; el resto decídelo tú y dilo.
-2. **Si una pieza se tiene que mover sola** (una tapa, un tornillo, un despiece), tiene que ser un objeto aparte con su propio archivo. Para un modelo de varias mallas: `python scripts/trocea.py modelo.glb carpeta/`, que saca cada pieza y te da la `pos` que la deja montada en su sitio. Fíjate en los nombres y medidas que imprime: el orden de las piezas puede no ser el que esperas.
+2. **Si se tienen que mover piezas** (una tapa, una suspensión, un despiece) y el archivo ya las trae por separado (STEP o GLB de un conjunto), usa `movs`, en `referencias/formato.md`: mueve piezas por su nombre, en bucle, y unas montadas en otras. Solo si quieres tratarlas como modelos distintos, `python scripts/trocea.py modelo.glb carpeta/` saca cada pieza y te da la `pos` que la deja montada en su sitio. Fíjate en los nombres y medidas que imprime: el orden de las piezas puede no ser el que esperas.
 3. **Escribe `escena.json`** (formato completo en `referencias/formato.md`; ideas de luz, cámara y movimiento en `referencias/recetas.md`).
 4. **Haz el zip**: `escena.json`, `modelos/` e `imagenes/` en la raíz.
 5. **Compruébalo siempre**: `python scripts/comprueba.py escena.zip`. Corrige todo lo que marque.

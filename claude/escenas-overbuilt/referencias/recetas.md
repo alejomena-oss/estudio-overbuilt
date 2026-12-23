@@ -16,6 +16,7 @@ Todo en unidades de escena: el primer modelo mide 1.
 - Quemado o plano: baja `luz` o `exposicion` antes de tocar los materiales.
 
 ## Despiece
+Si el modelo ya trae sus piezas con nombre, no lo trocees: un `movs` por pieza, `rep: "una"`, y `espera` creciente para que salgan una detrás de otra. Si no:
 1. `trocea.py` para tener cada pieza en su archivo, con su `pos` montada.
 2. Base de `objetos`: todo montado.
 3. Clave 1: montado, cámara cerca. Clave 2 (2 a 3 s): cada pieza separada sobre su eje de montaje, con huecos parecidos, y la cámara más lejos para que quepa. Clave 3 (1,5 s): igual que la 2, para mirarlo. Clave 4: montado otra vez (basta con no poner `objetos`).
@@ -24,8 +25,13 @@ Todo en unidades de escena: el primer modelo mide 1.
 ## Giro de producto
 `"modo": "giro", "seg": 8` hace un bucle perfecto. Para girar la pieza y dejar la cámara quieta, claves cada 90° sobre Y con `rot` `[0, sin(θ/2), 0, cos(θ/2)]`.
 
-## Tapa que se abre
-El objeto gira sobre el centro de su base, no sobre la bisagra. Mueve y gira a la vez: con la bisagra en `B`, y `p` la posición cerrada, `pos = B + R·(p − B)`. Pon claves intermedias cada 30 o 45°, porque entre claves la posición va en curva suave, no en arco.
+## Mecanismos: tapas, bisagras, suspensiones
+Usa `movs` sobre el modelo entero, sin trocearlo.
+1. Lista las piezas y dónde está cada una: `python scripts/trocea.py modelo.glb /tmp/x` imprime nombres y medidas.
+2. El `piv` es el centro del pasador, tornillo o eje sobre el que gira, en metros del modelo.
+3. Piensa quién va montado en quién y encadénalo con `con`: el esquí gira sobre su eje, pero sube y baja con la horquilla.
+4. Las gomas y muelles no se deforman: como mucho, haz que acompañen a la pieza que las aplasta.
+5. Cámara `quieta` o en vuelta lenta, `vaiven` de 0,5 a 1 s por tramo. Mira las viñetas y comprueba que nada se atraviesa en los extremos.
 
 ## Caídas y golpes
 No hay física: anímalo. Claves cortas (0,2 a 0,4 s) al caer y un rebote pequeño, con `estela` activada.

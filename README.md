@@ -15,7 +15,8 @@ Va mucho mejor con gráfica NVIDIA, AMD o Apple. Sin ninguna compatible funciona
 ## Usar
 1. **Modelos:** añade STEP, STL, 3MF, OBJ, PLY o GLB.
 2. **Escenario, Material y Cámara:** elige y coloca.
-3. **Render:** foto o vídeo, y a renderizar. Los terminados están en *Renders*.
+3. **Animar:** mueve las piezas de un conjunto por separado, en bucle si quieres, y unas montadas en otras.
+4. **Render:** foto o vídeo, y a renderizar. Los terminados están en *Renders*.
 
 Todo se queda en tu ordenador. Al cerrar la ventana, los renders siguen; para pararlo del todo, botón de la versión y *Cerrar el programa*.
 

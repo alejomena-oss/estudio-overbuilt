@@ -235,7 +235,51 @@ else:  # recorte: fondo transparente con sombra
 giro.rotation_euler[2] = G
 
 # ------------------------------------------------------------ modelos y luces propias
-OBJ = {}; plantilla = {}
+OBJ = {}; plantilla = {}; ANC = {}; MOV = {m['id']: m for m in E.get('movs') or []}
+C3 = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # de three.js a Blender
+
+
+def rigida(p, q, c):  # gira alrededor de c y luego desplaza; en metros del modelo y ejes de three.js
+    return Matrix.Translation(Vector(p) + Vector(c)) @ Quaternion((q[3], *q[:3])).to_matrix().to_4x4() @ Matrix.Translation(-Vector(c))
+
+
+def pose_mov(m, t):  # igual que poseMov() en app.js
+    t -= m.get('espera') or 0; Z = {'pos': [0, 0, 0], 'rot': [0, 0, 0, 1]}
+    if m['tipo'] == 'giro':
+        a = 2 * math.pi * max(0, t) / m['vuelta'] * (-1 if m.get('sentido') == -1 else 1); q = Quaternion(Vector(m['eje']).normalized(), a); return Z['pos'], [q.x, q.y, q.z, q.w]
+    K = m.get('claves') or [Z]
+    if len(K) < 2 or t <= 0: return K[0]['pos'], K[0]['rot']
+    D = [max(.05, k.get('seg') or 1) for k in K[1:]]; T = sum(D); rep = m.get('rep', 'vaiven')
+    if rep == 'una': t = min(t, T)
+    elif rep == 'vaiven': t %= 2 * T; t = 2 * T - t if t > T else t
+    else: D.append(max(.05, K[0].get('seg') or D[-1])); K = [*K, K[0]]; t %= T + D[-1]
+    i = 0
+    while i < len(D) - 1 and t > D[i]: t -= D[i]; i += 1
+    u = min(1, t / D[i]); u = u * u * (3 - 2 * u) if m.get('suave', True) else u; a, b = K[i], K[i + 1]; q = Quaternion((a['rot'][3], *a['rot'][:3])).slerp(Quaternion((b['rot'][3], *b['rot'][:3])), u)
+    return [x + (y - x) * u for x, y in zip(a['pos'], b['pos'])], [q.x, q.y, q.z, q.w]
+
+
+def matriz_mov(i, t, visto=()):  # la suya, montada en la del movimiento con el que va
+    m = MOV.get(i)
+    if not m or i in visto: return Matrix.Identity(4)
+    return matriz_mov(m.get('con'), t, (*visto, i)) @ rigida(*pose_mov(m, t), m.get('piv') or [0, 0, 0])
+
+
+def pon_movs(t, fr=None):
+    for a, i, fija in ANC.values():
+        if fr is not None and fr > 1 and not i: continue
+        p, q, _ = (C3 @ matriz_mov(i, t) @ fija @ C3.inverted()).decompose(); a.location = p; a.rotation_quaternion = q if q.dot(a.rotation_quaternion) >= 0 else -q
+        if fr is not None: a.keyframe_insert('location', frame=fr); a.keyframe_insert('rotation_quaternion', frame=fr)
+
+
+def ancla_de(o, n, raiz):  # las piezas que se mueven cuelgan de un ancla propia, que tambien lleva sus texturas
+    i = next((m['id'] for m in MOV.values() if m['objeto'] == o['id'] and (m['piezas'] == '*' or n in m['piezas'])), None); f = (o.get('piezas') or {}).get(n)
+    if not i and not f: return raiz
+    k = (o['id'], i, n if f else '')
+    if k not in ANC: a = D.objects.new('anc', None); col.objects.link(a); a.parent = raiz; a.rotation_mode = 'QUATERNION'; ANC[k] = (a, i, rigida(f['pos'], f['rot'], f['piv']) if f else Matrix.Identity(4))
+    return ANC[k][0]
+
+
 FONDO = D.collections.new('fondo_luces')
 for q in D.objects:
     if q.type == 'MESH': FONDO.objects.link(q)
@@ -261,14 +305,14 @@ for o in E['objetos']:
         for q in nuevos: D.objects.remove(q)
     esc = sum(o['esc']) / 3; mats = o.get('mat', {})
     for n, me, mw, ms in plantilla[o['modelo']]:
-        q = D.objects.new(n, me); col.objects.link(q); q.parent = raiz; q.matrix_local = mw; d = mats.get(n) or mats.get('*')
+        q = D.objects.new(n, me); col.objects.link(q); anc = ancla_de(o, n, raiz); q.parent = anc; q.matrix_local = mw; d = mats.get(n) or mats.get('*')
         if d and d['tipo'] == 'oculto': q.hide_render = True
         elif d and d['tipo'] == 'original' and d.get('img'):
             if not me.materials: me.materials.append(None)
-            for i, s in enumerate(q.material_slots): s.link = 'OBJECT'; s.material = original_con_pegatina(me.materials[i], d, raiz)
+            for i, s in enumerate(q.material_slots): s.link = 'OBJECT'; s.material = original_con_pegatina(me.materials[i], d, anc)
         elif d and d['tipo'] != 'original':
             if not me.materials: me.materials.append(None)
-            for i in range(len(q.material_slots)): q.material_slots[i].link = 'OBJECT'; q.material_slots[i].material = material(d, raiz, esc)
+            for i in range(len(q.material_slots)): q.material_slots[i].link = 'OBJECT'; q.material_slots[i].material = material(d, anc, esc)
     OBJ[o['id']] = raiz
 
 # ------------------------------------------------------------ camara y animacion
@@ -303,7 +347,7 @@ def hermite(ts, P, t):  # pasa por todas las claves con velocidad continua; arra
 
 base = {o['id']: o for o in E['objetos']}
 for i, o in base.items(): pon_obj(i, o)
-pon_cam(E['camara']); total = 1; video = S['tipo'] == 'video'
+pon_cam(E['camara']); pon_movs(E.get('instante') or 0); total = 1; video = S['tipo'] == 'video'
 if video:
     fps = S.get('fps', 24); K = S.get('claves', []); claves = S.get('modo') == 'claves' and len(K) > 1
     if claves:
@@ -320,6 +364,8 @@ if video:
                 q = list(k['objetos'].get(i, base[i])['rot']); r.append([-x for x in q] if r and sum(a * b for a, b in zip(r[-1], q)) < 0 else q)
             rots[i] = r
     for f in range(total):
+        ANC and pon_movs(f / fps, f + 1)
+        if S.get('modo') == 'quieta': continue
         if claves:
             t = dur * f / (total - 1); H = lambda P: hermite(ts, P, t); c = {'pos': H(lista(lambda k: k['camara']['pos'])), 'mira': H(lista(lambda k: k['camara']['mira']))}
             for n in ('lente', 'desenfoque'): c[n] = H(lista(lambda k: [k['camara'].get(n, 50 if n == 'lente' else 0)]))[0]

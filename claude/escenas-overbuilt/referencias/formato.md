@@ -1,5 +1,7 @@
 # Formato de escena.json
 
+Los movimientos de piezas (`movs`) piden la versión 1.18 del programa o posterior.
+
 ## El zip
 ```
 escena.json
@@ -38,6 +40,7 @@ En vídeo, `recorte` no sale transparente.
 | `esc` | número: veces su tamaño real. No lo pongas si va a tamaño real |
 | `visible` | `false` lo esconde |
 | `mat` | materiales, abajo |
+| `piezas` | piezas recolocadas y quietas: `{"tapa": {"pos": [0, 0.02, 0]}}`, en metros del modelo. Para que se muevan, `movs` |
 
 El mismo archivo puede salir en varios objetos (ocho tornillos, un solo `tornillo.stl`).
 
@@ -89,8 +92,9 @@ Un objeto con `luz` en vez de `modelo`:
 | `calidad` | `borrador`, `buena`, `maxima` |
 | `fps` | 24, 25, 30, 60 |
 | `estela` | `true`: desenfoque de movimiento |
-| `modo` | `giro` (la cámara da una vuelta) o `claves` (recorrido) |
-| `seg`, `sentido` | solo en `giro`: duración, y 1 o -1 |
+| `modo` | `quieta` (la cámara no se mueve), `giro` (da una vuelta) o `claves` (recorrido) |
+| `seg` | duración en `quieta` y `giro` |
+| `sentido` | en `giro`, 1 o -1 |
 
 ### claves
 ```json
@@ -106,3 +110,35 @@ Un objeto con `luz` en vez de `modelo`:
 - El movimiento es una curva suave que pasa por todas las claves, con arranque y frenada. Dos claves iguales seguidas hacen una pausa, aunque la curva puede pasarse un poco.
 - Entre dos giros va por el camino corto: para una vuelta entera pon claves cada 120° o menos.
 - Se mueven objetos, focos y cámara. Materiales, visibilidad, intensidad y entorno no cambian durante el vídeo.
+
+## movs: piezas que se mueven
+Mueven piezas de un mismo modelo sin trocearlo, a la vez que la cámara hace lo suyo. **Es la forma buena de enseñar un mecanismo.** Va en la raíz de la escena:
+```json
+"movs": [
+  {"id": "sus", "nombre": "Suspensión", "objeto": "bici", "piezas": ["Horquilla", "Bastidor"], "rep": "vaiven",
+   "claves": [{}, {"seg": 0.6, "pos": [0, -0.03, 0.015]}]},
+  {"id": "ski", "nombre": "Esquí", "objeto": "bici", "piezas": ["Esquí", "Base del esquí"], "con": "sus", "piv": [0, 0.052, 0.019],
+   "claves": [{"rot": [0.1305, 0, 0, 0.9914]}, {"seg": 0.6, "rot": [-0.1305, 0, 0, 0.9914]}]},
+  {"id": "rueda", "objeto": "bici", "piezas": ["Rueda"], "tipo": "giro", "eje": [1, 0, 0], "vuelta": 1.5}
+]
+```
+| Campo | Qué es | Por defecto |
+|---|---|---|
+| `id`, `nombre` | | |
+| `objeto` | id del modelo | el primero |
+| `piezas` | nombres de las mallas del archivo, o `p0`, `p1`… `"*"` son todas. Da igual mayúsculas, acentos y espacios | `"*"` |
+| `tipo` | `claves` (por posiciones) o `giro` (gira sin parar) | `claves` |
+| `con` | id de otro movimiento en el que va montado: hace el suyo **y además** el del otro | nada |
+| `piv` | punto alrededor del que gira | centro de sus piezas |
+| `claves` | posiciones: `pos` (cuánto se desplaza), `rot` (cuánto gira sobre `piv`) y `seg` (lo que tarda desde la anterior). `{}` es su sitio original | |
+| `rep` | `vaiven` (va y vuelve sin parar), `bucle` (de la última a la primera; el `seg` de la primera es lo que tarda en volver) o `una` | `vaiven` |
+| `suave` | frena en cada posición. `false`: velocidad constante | true |
+| `espera` | segundos antes de empezar | 0 |
+| `eje`, `vuelta`, `sentido` | en `giro`: eje, segundos por vuelta, y 1 o -1 | Y, 2, 1 |
+
+- **`pos` y `piv` van en metros del modelo y en sus ejes** (Y arriba, origen en el centro de su base), no en unidades de escena.
+- Cada pieza va en **un solo** movimiento. Para sumar dos (se desliza y gira), usa `con`; el que solo lleva a otros puede no tener piezas: `"piezas": []`.
+- Entre posiciones gira en arco de verdad alrededor de `piv`, por el camino corto: menos de 180° por tramo.
+- `instante` (en la raíz): segundo del movimiento en el que se hace una **foto**.
+- Mecanismos cerrados (biela, cuatro barras): calcula tú la posición de cada pieza cada pocos grados y ponlas como `claves` con `"suave": false`.
+- Para que el vídeo se repita sin salto, `salida.seg` tiene que ser múltiplo de lo que tardan todos en repetirse (en `vaiven`, el doble de la suma de `seg`).

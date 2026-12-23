@@ -5,9 +5,9 @@ import json, math, re, sys, zipfile
 MAT = {'original', 'acero', 'cepillado', 'aluminio', 'anodizado', 'laton', 'cobre', 'fundicion', 'pintura', 'mate', 'plastico', 'impresion', 'goma', 'carbono', 'vidrio', 'madera', 'ceramica', 'propia', 'luz', 'oculto'}
 ENT = {'estudio', 'oscuro', 'mesa', 'taller', 'dia', 'atardecer', 'recorte'}; MODOS = {'envolver', 'frente', 'atras', 'izquierda', 'derecha', 'arriba', 'abajo'}
 EXT = ('.stl', '.step', '.stp', '.obj', '.3mf', '.ply', '.glb'); IMG = ('.png', '.jpg', '.jpeg', '.webp', '.svg')
-CAMPOS = {'raiz': {'nombre', 'k', 'entorno', 'objetos', 'camara', 'salida', 'v', 'estudio'}, 'entorno': {'id', 'color', 'giro', 'luz', 'exposicion', 'sombra'}, 'objeto': {'id', 'nombre', 'modelo', 'pos', 'rot', 'esc', 'visible', 'mat', 'luz'},
+CAMPOS = {'raiz': {'nombre', 'k', 'entorno', 'objetos', 'camara', 'salida', 'movs', 'instante', 'v', 'estudio'}, 'entorno': {'id', 'color', 'giro', 'luz', 'exposicion', 'sombra'}, 'objeto': {'id', 'nombre', 'modelo', 'pos', 'rot', 'esc', 'visible', 'mat', 'luz', 'piezas'},
           'luz': {'tipo', 'color', 'fuerza', 'suave', 'sigue'}, 'material': {'tipo', 'color', 'rug', 'img', 'fuerza'}, 'img': {'id', 'modo', 'mapas', 'tam', 'mx', 'my', 'giro', 'tinta', 'asp', 'prof'}, 'camara': {'pos', 'mira', 'lente', 'desenfoque', 'foco'},
-          'salida': {'destino', 'pc', 'tipo', 'formato', 'res', 'ancho', 'alto', 'calidad', 'fps', 'modo', 'seg', 'sentido', 'estela', 'claves'}, 'clave': {'seg', 'camara', 'objetos'}, 'pose': {'pos', 'rot', 'esc'}}
+          'salida': {'destino', 'pc', 'tipo', 'formato', 'res', 'ancho', 'alto', 'calidad', 'fps', 'modo', 'seg', 'sentido', 'estela', 'claves'}, 'clave': {'seg', 'camara', 'objetos'}, 'pose': {'pos', 'rot', 'esc'}, 'mov': {'id', 'nombre', 'objeto', 'piezas', 'con', 'piv', 'pivf', 'ejeP', 'tipo', 'eje', 'vuelta', 'sentido', 'rep', 'suave', 'espera', 'claves'}, 'posicion': {'pos', 'rot', 'seg'}}
 
 
 def apunta(p, a):  # giro minimo que lleva -Y a la dirección p -> a
@@ -81,7 +81,7 @@ def revisa(ruta):
     if J.get('camara'): cam(J['camara'], 'camara')
     if S and campos(S, 'salida', 'salida'):
         S.get('tipo', 'foto') in ('foto', 'video') or mal.append('salida.tipo: foto o video'); S.get('calidad', 'buena') in ('borrador', 'buena', 'maxima') or mal.append('salida.calidad: borrador, buena o maxima')
-        re.fullmatch(r'\d+(\.\d+)?:\d+(\.\d+)?', str(S.get('formato', '16:9'))) or mal.append('salida.formato: algo como 16:9'); S.get('modo', 'giro') in ('giro', 'claves') or mal.append('salida.modo: giro o claves')
+        re.fullmatch(r'\d+(\.\d+)?:\d+(\.\d+)?', str(S.get('formato', '16:9'))) or mal.append('salida.formato: algo como 16:9'); S.get('modo', 'giro') in ('giro', 'claves', 'quieta') or mal.append('salida.modo: quieta, giro o claves')
         K = S.get('claves') or []
         if video and len(K) < 2: mal.append('un recorrido necesita al menos 2 claves')
         for n, c in enumerate(K, 1):
@@ -93,6 +93,30 @@ def revisa(ruta):
                 elif campos(q, 'pose', f'clave {n}.{i}'): pose(q, f'clave {n}.{i}')
             for i in (K[n - 2].get('objetos') or {}) if n > 1 else ():
                 if i not in (c.get('objetos') or {}): ojo.append(f'clave {n}: «{i}» vuelve a su sitio base. Si tenía que quedarse, repítelo')
+    L = J.get('movs') or []; im = [m.get('id') for m in L if isinstance(m, dict)]; visto = {}
+    for n, m in enumerate(L):
+        d = f"movimiento {m.get('nombre') or m.get('id') or n}" if isinstance(m, dict) else f'movimiento {n}'
+        if not campos(m, 'mov', d): continue
+        o = next((o for o in O if o.get('id') == m.get('objeto')), None) if m.get('objeto') else next((o for o in O if not o.get('luz')), None)
+        if not o or o.get('luz'): mal.append(f"{d}: no hay ningún modelo con id «{m.get('objeto')}»"); continue
+        for p in [m['piezas']] if isinstance(m.get('piezas'), str) else m.get('piezas') or []:
+            if (o['id'] if 'id' in o else 0, p) in visto: mal.append(f"{d}: la pieza «{p}» ya la mueve {visto[(o.get('id', 0), p)]}. Cada pieza va en uno; para sumar movimientos usa «con»")
+            visto[(o.get('id', 0), p)] = d
+        vec(m.get('piv'), 3, d + '.piv'); vec(m.get('eje'), 3, d + '.eje')
+        if isinstance(m.get('piv'), list) and any(abs(x) > 20 for x in m['piv'] if isinstance(x, (int, float))): ojo.append(d + '.piv: son metros, no milímetros')
+        if m.get('con') and m['con'] not in im: mal.append(f"{d}: «con» nombra un movimiento que no existe: {m['con']}")
+        q, k = m.get('con'), 0
+        while q and k <= len(L): q = next((x.get('con') for x in L if x.get('id') == q), None); k += 1
+        if k > len(L): mal.append(d + ': «con» da vueltas en círculo')
+        if m.get('rep', 'vaiven') not in ('vaiven', 'bucle', 'una'): mal.append(d + '.rep: vaiven, bucle o una')
+        if m.get('tipo') == 'giro':
+            if not m.get('vuelta', 2) > 0: mal.append(d + '.vuelta: segundos por vuelta, mayor que 0; para el otro lado, "sentido": -1')
+        elif len(m.get('claves') or []) < 2: mal.append(d + ': necesita al menos 2 claves')
+        for i, c in enumerate(m.get('claves') or [], 1):
+            if campos(c, 'posicion', f'{d}, posición {i}'):
+                vec(c.get('pos'), 3, f'{d}, posición {i}.pos'); vec(c.get('rot'), 4, f'{d}, posición {i}.rot')
+                if isinstance(c.get('pos'), list) and any(isinstance(x, (int, float)) and abs(x) > 20 for x in c['pos']): ojo.append(f'{d}, posición {i}: pos son metros del modelo, no milímetros')
+    if L and S.get('tipo') == 'foto' and not J.get('instante'): ojo.append('es una foto con movimientos y sin «instante»: saldrá en la posición 1')
     usados = {str(o.get('modelo')) for o in O} | {str(f) for o in O for m in (o.get('mat') or {}).values() if isinstance(m, dict) for f in ((m.get('img') or {}).get('mapas') or {}).values()}
     for f in F:
         b = f.split('/')[-1]

@@ -1,5 +1,5 @@
 """Abre un modelo igual que lo hace el programa al importarlo: en metros, Y arriba, centrado y apoyado en el suelo, mallas p0, p1…"""
-import io, os, tempfile
+import io, json, os, re, struct, tempfile, unicodedata
 import numpy as np, trimesh
 
 
@@ -16,6 +16,19 @@ def step(datos):
     return M
 
 
+def orden(b):
+    J = json.loads(b[20:20 + struct.unpack('<I', b[12:16])[0]]); N = J.get('nodes', []); r = []
+    def baja(i):
+        n = N[i]
+        if 'mesh' in n: r.append(n.get('name', ''))
+        for h in n.get('children', []): baja(h)
+    for i in J['scenes'][J.get('scene', 0)].get('nodes', []): baja(i)
+    return r
+
+
+def llano(t): return re.sub(r'[\W_]+', '', unicodedata.normalize('NFD', str(t))).lower()
+
+
 def abre(datos, nombre):
     """Lista de mallas ya en metros y con Y arriba, en su sitio original."""
     x = nombre.lower().rsplit('.', 1)[-1]
@@ -25,6 +38,7 @@ def abre(datos, nombre):
         for n in s.graph.nodes_geometry:
             T, g = s.graph[n]; m = s.geometry[g].copy()
             if isinstance(m, trimesh.Trimesh): m.apply_transform(T); m.metadata['nombre'] = str(n); L.append(m)
+        if x == 'glb': O = orden(datos); L.sort(key=lambda m: O.index(m.metadata['nombre']) if m.metadata['nombre'] in O else len(O))  # el mismo orden que el programa: p0, p1…
     if not L: raise ValueError(f'{nombre} no tiene ninguna malla')
     if x != 'glb':  # milímetros y Z arriba
         for m in L: m.apply_transform(np.array([[.001, 0, 0, 0], [0, 0, .001, 0], [0, -.001, 0, 0], [0, 0, 0, 1.]]))
