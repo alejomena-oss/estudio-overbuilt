@@ -41,7 +41,7 @@ def nodo(m, ip=''):
     J = ES.lee(f'{ES.TR}/{i}/trabajo.json'); s = J['salida']; g = float(m['gastado']); video = s['tipo'] == 'video'
     if video: ES.cambia(i, estado='montar', txt='Montando el vídeo', prog=1, gastado=g)
     else: ES.remata(i, J, g)
-    a, b = (ES.T_VID if video else ES.T_FOTO)[s['calidad']]; N['vel'] = round((a + b * s['ancho'] * s['alto'] / 1e6) * max(1, m.get('n', 1)) / max(.5, m.get('puro', g)), 2); ES.guarda(f, N)
+    a, b = (ES.T_VID if video else ES.T_FOTO)[s['calidad']]; N['vels'] = ([N['vel']] if N.get('vel') and not N.get('vels') else N.get('vels', []))[-9:] + [round((a + b * s['ancho'] * s['alto'] / 1e6) * max(1, m.get('n', 1)) / max(.5, m.get('puro', g)), 2)]; N['vel'] = max(N['vels']); ES.guarda(f, N)  # la mejor de las ultimas: una escena pesada no hace lento al ordenador
     return {'sigue': False}
 
 

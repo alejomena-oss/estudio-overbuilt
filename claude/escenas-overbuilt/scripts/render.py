@@ -411,6 +411,7 @@ for t in [modo] if modo else ['OPTIX', 'CUDA', 'HIP', 'METAL', 'ONEAPI']:  # el 
 usa = [d for d in usa if not re.search(r'(Radeon(\(TM\))?|Vega \d+) Graphics|UHD|Iris', d.name)] or usa  # sin la integrada si hay otra
 for d in pr.devices: d.use = d in usa
 if t == 'HIP' and hasattr(pr, 'use_hiprt'): pr.use_hiprt = True
+if t == 'METAL' and hasattr(pr, 'metalrt') and S['tipo'] == 'video' and S.get('estela'): pr.metalrt = 'OFF'  # medido en un M4: con estela, sus nucleos RT tardan el doble que sin ellos; sin estela, la mitad
 gpu = bool(usa); disp = ' + '.join(sorted({d.name for d in usa})) if gpu else 'CPU'
 cy.device = 'GPU' if gpu else 'CPU'; r.resolution_x = S['ancho']; r.resolution_y = S['alto']; r.resolution_percentage = 100; r.use_persistent_data = True
 cy.max_bounces = 8; cy.diffuse_bounces = 3; cy.glossy_bounces = 5; cy.transmission_bounces = 8; cy.transparent_max_bounces = 8; cy.sample_clamp_indirect = 8; cy.blur_glossy = .6; cy.caustics_reflective = False; cy.caustics_refractive = False
