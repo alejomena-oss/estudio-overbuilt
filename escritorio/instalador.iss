@@ -2,7 +2,7 @@
 [Setup]
 AppId={{7B1F0C52-6E0B-4B0E-9B0D-0B7E5B1D0E16}
 AppName=Estudio Overbuilt
-AppVersion={#Ver}
+AppVersion={#NumVer}
 AppPublisher=Overbuilt
 DefaultDirName={localappdata}\Programs\Estudio Overbuilt
 PrivilegesRequired=lowest

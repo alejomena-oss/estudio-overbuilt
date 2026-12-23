@@ -34,7 +34,7 @@ if WIN:
     from PIL import Image
     Image.open(ico).save(C + '/icono.ico', sizes=[(k, k) for k in (16, 24, 32, 48, 64, 128, 256)])
     iscc = shutil.which('iscc') or next(p for p in (r'C:\Program Files (x86)\Inno Setup 6\ISCC.exe', r'C:\Program Files\Inno Setup 6\ISCC.exe') if os.path.exists(p))
-    run(iscc, '/Q', f'/DVer={VER}', f'/DOrigen={C}', f'/O{S}', A + '/instalador.iss')
+    run(iscc, '/Q', f'/DNumVer={VER}', f'/DOrigen={C}', f'/O{S}', A + '/instalador.iss')
 elif MAC:
     K = os.path.dirname(C); os.makedirs(K + '/MacOS'); I = T + '/i.iconset'; os.makedirs(I)
     for k in (16, 32, 128, 256):
