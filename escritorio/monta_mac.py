@@ -32,14 +32,28 @@ while q:
 V = [f for f in F if '/vtkmodules/' in f]; print('vtk:', len([f for f in V if f in U]), 'de', len(V)); assert any(f in U for f in V)
 for f in V: f in U or os.remove(f)
 i = Image.open(C + '/programa/web/icono.png'); i.resize((1024, 1024), Image.LANCZOS).save(C + '/icono.icns')
-plistlib.dump({'CFBundleName': N, 'CFBundleDisplayName': N, 'CFBundleIdentifier': 'com.overbuilt.programa', 'CFBundleExecutable': 'estudio', 'CFBundleIconFile': 'icono', 'CFBundlePackageType': 'APPL', 'CFBundleShortVersionString': VER, 'CFBundleVersion': VER, 'LSMinimumSystemVersion': '11.0', 'LSUIElement': True, 'LSArchitecturePriority': [ARQ]}, open(K + '/Info.plist', 'wb'))
+plistlib.dump({'CFBundleName': N, 'CFBundleDisplayName': N, 'CFBundleIdentifier': 'com.overbuilt.programa', 'CFBundleExecutable': 'estudio', 'CFBundleIconFile': 'icono', 'CFBundlePackageType': 'APPL', 'CFBundleShortVersionString': VER, 'CFBundleVersion': VER, 'LSMinimumSystemVersion': '11.0', 'LSUIElement': True, 'LSArchitecturePriority': [ARQ], 'LSRequiresNativeExecution': True}, open(K + '/Info.plist', 'wb'))
+# el ejecutable es un programa nativo de verdad: con un guion, macOS no sabe para qué procesador es y puede no abrirlo desde el icono
+open(T + '/estudio.c', 'w').write('''#include <mach-o/dyld.h>
+#include <libgen.h>
+#include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+int main(void) {
+  char p[PATH_MAX], r[PATH_MAX], d[PATH_MAX], g[PATH_MAX + 64]; uint32_t n = sizeof p;
+  if (_NSGetExecutablePath(p, &n) || !realpath(p, r)) return 1;
+  snprintf(d, sizeof d, "%s", dirname(r)); snprintf(g, sizeof g, "%s/../Resources/lanza.sh", d);
+  execl("/bin/bash", "bash", g, (char *)0); perror("bash"); return 1;
+}
+'''); run(sys.executable, '-m', 'ziglang', 'cc', '-target', f'{AP}-macos.11.0', '-Os', '-s', '-o', K + '/MacOS/estudio', T + '/estudio.c'); assert usa(K + '/MacOS/estudio')
 # la app se copia a su carpeta de datos y trabaja desde ahí: así da igual desde dónde se abra
-open(K + '/MacOS/estudio', 'w').write(f'''#!/bin/bash
-R="$(cd "$(dirname "$0")/../Resources" && pwd)"; D="${{ESTUDIO_DATOS:-$HOME/Library/Application Support/EstudioOverbuilt}}"; M="$D/motor"; export PYTHONDONTWRITEBYTECODE=1
+open(C + '/lanza.sh', 'w').write(f'''#!/bin/bash
+R="$(cd "$(dirname "$0")" && pwd)"; D="${{ESTUDIO_DATOS:-$HOME/Library/Application Support/EstudioOverbuilt}}"; mkdir -p "$D"; echo "$(date) abre $R, $(uname -m)" >> "$D/lanza.log"; exec 2>> "$D/lanza.log"; M="$D/motor"; export PYTHONDONTWRITEBYTECODE=1
 if [ "$(uname -m)" != "{ARQ}" ]; then osascript -e 'display alert "Estudio Overbuilt" message "Esta versión es para otro tipo de Mac. Baja la {'Intel' if ARQ == 'arm64' else 'normal, la de chip Apple'}."'; exit 1; fi
 if [ "$(cat "$M/version" 2>/dev/null)" != "{VER}-{ARQ}" ]; then
   osascript -e 'display notification "Preparando la primera vez. Tarda un poco." with title "Estudio Overbuilt"' >/dev/null 2>&1; mkdir -p "$D"; rm -rf "$M" "$M.x"; ditto --noqtn "$R" "$M.x" && printf '%s' "{VER}-{ARQ}" > "$M.x/version" && mv "$M.x" "$M" || {{ osascript -e 'display alert "Estudio Overbuilt" message "No se ha podido preparar. Mira que haya 3 GB libres."'; exit 1; }}
 fi
 exec "$M/python/bin/python3.12" "$M/arranca.py"
-'''); os.chmod(K + '/MacOS/estudio', 0o755)
+'''); os.chmod(C + '/lanza.sh', 0o755); os.chmod(K + '/MacOS/estudio', 0o755)
 Z = f"{S}/Estudio-Overbuilt-Mac{'' if ARQ == 'arm64' else '-Intel'}.zip"; os.path.exists(Z) and os.remove(Z); run('zip', '-qry9', Z, f'{N}.app', cwd=T); print(os.path.basename(Z), round(os.path.getsize(Z) / 1e6), 'MB')

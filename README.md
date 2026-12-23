@@ -12,6 +12,8 @@ La primera vez que lo abres baja Blender (unos 400 MB) mientras tú ya puedes ir
 
 Va mucho mejor con gráfica NVIDIA, AMD o Apple. Sin ninguna compatible funciona con el procesador, pero lento.
 
+Si lo prefieres, en Mac puedes instalarlo desde la Terminal, sin avisos: `curl -fsSL https://raw.githubusercontent.com/alejomena-oss/estudio-overbuilt/main/escritorio/instala-mac.sh | bash`
+
 ## Usar
 1. **Modelos:** añade STEP, STL, 3MF, OBJ, PLY o GLB.
 2. **Escenario, Material y Cámara:** elige y coloca.
