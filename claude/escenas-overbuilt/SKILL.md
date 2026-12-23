@@ -64,4 +64,4 @@ Si hay archivos STEP, añade `cadquery-ocp==7.9.3.1.1`. Usa Blender **4.5**; con
 - No inventes campos: los que no existen se ignoran sin avisar.
 - No prometas tiempos de render: dependen de su gráfica, y el programa los calcula tras el primero.
 - Vídeo: empieza en `borrador`. A 24 fps, 10 segundos son 240 fotogramas.
-- `ejemplo/Demo-cafetera.zip` es una escena completa y buena de referencia: tres luces de color, recorrido de cámara y la pieza girando.
+- `ejemplo/demo-cafetera/` es una escena completa y buena de referencia, descomprimida: tres luces de color, recorrido de cámara y la pieza girando.
