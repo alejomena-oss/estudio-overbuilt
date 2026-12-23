@@ -1,6 +1,6 @@
 name: instaladores
 on:
-  push: {branches: [main], paths: ['programa/**', 'escritorio/**', '.github/workflows/**']}
+  push: {branches: [main], paths: ['programa/**', 'escritorio/**', 'claude/**', '.github/workflows/**']}
   workflow_dispatch:
 concurrency: {group: instaladores, cancel-in-progress: true}
 permissions: {contents: read}
