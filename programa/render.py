@@ -407,7 +407,7 @@ def vista(ruta):  # copia ligera para ver en directo
 
 avisa(total=total, gpu=gpu, muestras=NM, disp=disp, modo=t if gpu else 'CPU')
 if video:
-    os.makedirs(T + '/f', exist_ok=True); im.file_format = 'PNG'; im.color_mode = 'RGB'; im.compression = 10; r.film_transparent = False; cy.samples = NM; cy.use_animated_seed = True
+    os.makedirs(T + '/f', exist_ok=True); im.file_format = 'PNG'; im.color_mode = 'RGBA' if alfa else 'RGB'; im.compression = 10; cy.samples = NM; cy.use_animated_seed = True
     for f in range(1, total + 1):
         p = f'{T}/f/{f:05d}.png'
         if os.path.exists(p): continue

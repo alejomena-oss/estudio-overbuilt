@@ -22,6 +22,9 @@ Si el modelo ya trae sus piezas con nombre, no lo trocees: un `movs` por pieza, 
 3. Clave 1: montado, cámara cerca. Clave 2 (2 a 3 s): cada pieza separada sobre su eje de montaje, con huecos parecidos, y la cámara más lejos para que quepa. Clave 3 (1,5 s): igual que la 2, para mirarlo. Clave 4: montado otra vez (basta con no poner `objetos`).
 4. El orden de separación tiene que ser el real: lo que se quita primero, más lejos.
 
+## Giro con ritmo
+Una vuelta a velocidad constante aburre. Encadena con `con`: un `giro` de N segundos, y montado en él un `vaiven` sobre el mismo eje de ±28° y N/4 s por tramo. Frena en los dos perfiles y corre entre medias, y sigue haciendo bucle. Un tercero por fuera, `vaiven` de N/2 s con 5 a 10° de inclinación, le da vida. Esos movimientos van con `"piezas": []`; el último de la cadena lleva las piezas.
+
 ## Giro de producto
 `"modo": "giro", "seg": 8` hace un bucle perfecto. Para girar la pieza y dejar la cámara quieta, claves cada 90° sobre Y con `rot` `[0, sin(θ/2), 0, cos(θ/2)]`.
 

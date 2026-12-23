@@ -111,8 +111,13 @@ def remata(i, E, g):  # todo dibujado: monta el video y lo da por hecho
     d = f'{TR}/{i}'; video = E['salida']['tipo'] == 'video'
     if video:
         import imageio_ffmpeg
-        cambia(i, estado='montando', txt='Montando el vídeo', prog=1); fps = str(E['salida'].get('fps', 24))
-        q = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error', '-framerate', fps, '-i', d + '/f/%05d.png', '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709', '-movflags', '+faststart', d + '/final.mp4'], capture_output=True, text=True, **SIN)
+        cambia(i, estado='montando', txt='Montando el vídeo', prog=1); fps = str(E['salida'].get('fps', 24)); alfa = E.get('entorno', {}).get('id') == 'recorte'; s = E['salida']; pon = ['-vf', 'scale=out_color_matrix=bt709']
+        if alfa:  # sin fondo: un .mov transparente (ProRes 4444) para montar, y el .mp4 de siempre sobre un color liso
+            c = E['entorno'].get('color') or '#ffffff'; pon = ['-filter_complex', f"color=c=0x{c[1:]}:s={s['ancho']}x{s['alto']}:r={fps}[f];[f][0:v]overlay=shortest=1:format=gbrp,scale=out_color_matrix=bt709"]
+            q = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error', '-framerate', fps, '-i', d + '/f/%05d.png', '-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le', '-alpha_bits', '16', '-vendor', 'apl0', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709', d + '/final.mov'], capture_output=True, text=True, **SIN)
+            if q.returncode: return cambia(i, estado='error', error=[q.stderr[-300:]])
+            cambia(i, alfa=os.path.getsize(d + '/final.mov'))
+        q = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error', '-framerate', fps, '-i', d + '/f/%05d.png', '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', *pon, '-movflags', '+faststart', d + '/final.mp4'], capture_output=True, text=True, **SIN)
         if q.returncode: return cambia(i, estado='error', error=[q.stderr[-300:]])
         shutil.rmtree(d + '/f')
     f = d + ('/final.mp4' if video else '/final.png'); cambia(i, estado='hecho', prog=1, resto=0, gastado=g, txt='Terminado', bytes=os.path.getsize(f), vista=time.time())

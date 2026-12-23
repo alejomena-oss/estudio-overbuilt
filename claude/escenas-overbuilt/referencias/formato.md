@@ -27,7 +27,7 @@ También vale un `.json` suelto si todos los modelos ya están en la biblioteca 
 | `exposicion` | pasos de fotografía, de -2 a 2 | 0 |
 | `sombra` | solo en `recorte`: sombra en el suelo | true |
 
-En vídeo, `recorte` no sale transparente.
+En vídeo, `recorte` da dos archivos (desde la 1.19): un `.mov` transparente para montar y un `.mp4` sobre `color` (blanco si no se pone). Si la pieza flota o gira en el aire, `sombra: false`.
 
 ## objetos: modelos
 | Campo | Qué es |

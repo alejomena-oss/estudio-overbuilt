@@ -45,11 +45,11 @@ def prepara(ruta, T):
             if i.get('tam') is None: i['tam'] = max(o['_d']) * .4; i.setdefault('mx', 0); i.setdefault('my', o['_d'][1] / 2)
     def nombra(o, p):
         N, L = o['_pz']; r = [f'p{i}' for i in range(len(L)) if p == f'p{i}' or i < len(N) and llano(N[i]) == llano(p)]; assert r, f"«{p}» no es una pieza de {o.get('nombre') or o['id']}. Tiene: {', '.join(N)}"; return r
-    def centro(o, P): L = o['_pz'][1]; a = [m.bounds for i, m in enumerate(L) if P == '*' or f'p{i}' in P]; return [float((min(b[0][k] for b in a) + max(b[1][k] for b in a)) / 2) for k in range(3)]
+    def centro(o, P): L = o['_pz'][1]; a = [m.bounds for i, m in enumerate(L) if P == '*' or f'p{i}' in P]; return [0, 0, 0] if not a else [float((min(b[0][k] for b in a) + max(b[1][k] for b in a)) / 2) for k in range(3)]
     for o in J['objetos']:
         if o.get('piezas'): o['piezas'] = {q: {'pos': [0, 0, 0], 'rot': [0, 0, 0, 1], 'piv': centro(o, [q]), **f} for p, f in o['piezas'].items() for q in nombra(o, p)}
     for m in J.get('movs') or []:
-        o = next((o for o in J['objetos'] if o['id'] == m.get('objeto')), pri); m['objeto'] = o['id']; m.setdefault('id', str(id(m))); p = m.get('piezas') or '*'; m['piezas'] = '*' if p == '*' else [q for x in ([p] if isinstance(p, str) else p) for q in nombra(o, x)]
+        o = next((o for o in J['objetos'] if o['id'] == m.get('objeto')), pri); m['objeto'] = o['id']; m.setdefault('id', str(id(m))); p = '*' if m.get('piezas') is None else m['piezas']; m['piezas'] = '*' if p == '*' else [q for x in ([p] if isinstance(p, str) else p) for q in nombra(o, x)]
         m['piv'] = m.get('piv') or centro(o, m['piezas']); m['eje'] = m.get('eje') or [0, 1, 0]; m['vuelta'] = m.get('vuelta') or 2; m['tipo'] = 'giro' if m.get('tipo') == 'giro' else 'claves'; m['claves'] = [{'pos': [0, 0, 0], 'rot': [0, 0, 0, 1], 'seg': 1, **k} for k in m.get('claves') or []]
     P = []
     if S.get('tipo') == 'video' and J.get('movs') and S.get('modo') != 'claves':  # seis momentos de lo que tarda en repetirse
