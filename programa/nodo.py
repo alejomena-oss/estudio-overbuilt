@@ -85,14 +85,14 @@ def trabaja(j):
                 if not vivo[0]: break
             else: fallo.append(f'No se ha podido enviar {x}: {err}')
     H = [threading.Thread(target=f, daemon=True) for f in (late, envia)]; [h.start() for h in H]
-    a, b, total, tiempos, fin, n, puro = 0, 1, 1, [], False, len(j['hechos']), 0; vis = 0
+    a, b, total, tiempos, fin, n, todos = 0, 1, 1, [], False, len(j['hechos']), []; vis = 0
     for l in p.stdout:
         log = (log + [l.rstrip()])[-400:]
         if l.startswith('PROG '):
             x = json.loads(l[5:]); fin |= bool(x.get('fin'))
             if 'total' in x: total = est['total'] = x['total']
             if 'paso' in x: a, b = x['desde'], x['hasta']
-            if 'hecho' in x: n += 1; puro += x['seg']; tiempos = (tiempos + [x['seg']])[-20:]; envios.put(f"f/{x['hecho']:05d}.png"); est.update(hechos=n, prog=n / total, resto=sum(tiempos) / len(tiempos) * (total - n), txt=f'Fotograma {n} de {total}')
+            if 'hecho' in x: n += 1; todos.append(x['seg']); tiempos = (tiempos + [x['seg']])[-20:]; envios.put(f"f/{x['hecho']:05d}.png"); est.update(hechos=n, prog=n / total, resto=sum(tiempos) / len(tiempos) * (total - n), txt=f'Fotograma {n} de {total}')
         elif (m := re.search(r'Sample (\d+)/(\d+)', l)) and not video:
             g = a + (b - a) * int(m[1]) / int(m[2]); est.update(prog=g, txt='Trazando rayos', resto=(time.time() - t0) / g * (1 - g) if g > .03 else None)
         try: v = os.path.getmtime(t + '/vista.img')
@@ -102,10 +102,11 @@ def trabaja(j):
     p.wait(); print(); seg = time.time() - t0
     if vivo[0] and fin and not video: envios.put('final.png')
     envios.put(None); H[1].join(); despierto(False)
+    # lo rápido que es se mide con el fotograma del medio: si el PC se duerme a ratos, esas horas no cuentan
     if not vivo[0]: print('  Parado desde el estudio.')
     elif p.returncode or not fin or fallo:
         e = fallo or [x for x in log if re.search('rror|out of memory', x)][-3:] or ['Blender se ha cerrado sin terminar']; print('  Ha fallado:', e[-1]); nodo(op='fin', id=i, error=e)
-    else: nodo(op='fin', id=i, gastado=j['gastado'] + seg, n=n - len(j['hechos']) if video else 1, puro=puro if video else seg); print(f'  Listo en {dura(seg)}. Ya está en el estudio.')
+    else: nodo(op='fin', id=i, gastado=j['gastado'] + seg, n=n - len(j['hechos']) if video else 1, puro=sorted(todos)[len(todos) // 2] * len(todos) if video and todos else seg); print(f'  Listo en {dura(seg)}. Ya está en el estudio.')
     shutil.rmtree(t, ignore_errors=True)
 
 
