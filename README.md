@@ -6,7 +6,7 @@ Prepara escenas 3D en un editor ligero y renderízalas con trazado de rayos usan
 Baja el tuyo de [la última versión](https://github.com/alejomena-oss/estudio-overbuilt/releases/latest):
 
 - **Windows 10 u 11:** `Estudio-Overbuilt-Windows.exe`. No pide administrador. Si sale «Windows protegió su PC», dale a *Más información* y *Ejecutar de todas formas*: es porque el programa no está firmado.
-- **Mac:** `Estudio-Overbuilt-Mac.zip` si tiene chip Apple (M1 o posterior), o `Estudio-Overbuilt-Mac-Intel.zip` si es Intel. Ábrelo, arrastra la app a Aplicaciones y ábrela. La primera vez el Mac la bloquea por no estar firmada: ve a *Ajustes del Sistema > Privacidad y seguridad*, baja hasta el aviso y dale a *Abrir igualmente*. La versión de Mac está en pruebas.
+- **Mac:** `Estudio-Overbuilt-Mac.zip` si tiene chip Apple (M1 o posterior), o `Estudio-Overbuilt-Mac-Intel.zip` si es Intel. Ábrelo, arrastra la app a Aplicaciones y ábrela. La primera vez el Mac la bloquea por no estar firmada: ve a *Ajustes del Sistema > Privacidad y seguridad*, baja hasta el aviso y dale a *Abrir igualmente*. Probada en un Mac con chip Apple; la de Intel, todavía no.
 
 La primera vez que lo abres baja Blender (unos 400 MB) mientras tú ya puedes ir montando la escena. Hacen falta 3 GB libres.
 
