@@ -38,7 +38,10 @@ try:
     pide('/api/cierra', b'x')
 except Exception as x:
     if 'Remote' not in repr(x) and 'reset' not in repr(x).lower() and '10054' not in repr(x): print('FALLO', repr(x)[:900]); P['sin fallos'] = False
-P['se cierra'] = A.wait(60) is not None
+def vivo():
+    try: pide('/api/solo'); return True
+    except Exception: return False
+P['se cierra'] = A.wait(60) is not None and bool(hasta(lambda: not vivo(), 30))
 for f in ('arranque.log', 'programa.log', 'nodo/conector.log'):
     try: print('---', f); print(open(f'{D}/{f}', encoding='utf-8', errors='replace').read()[-1200:])
     except OSError as x: print(x)

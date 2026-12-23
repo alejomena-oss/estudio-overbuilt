@@ -35,6 +35,7 @@ def ventana(p):
         for b in ('ProgramFiles(x86)', 'ProgramFiles', 'LOCALAPPDATA'):
             e = os.path.join(os.environ.get(b, ''), 'Microsoft', 'Edge', 'Application', 'msedge.exe')
             if os.path.exists(e): subprocess.Popen([e, '--app=' + u, '--window-size=1440,900']); return
+    if sys.platform == 'darwin' and subprocess.run(['open', u]).returncode == 0: return
     webbrowser.open(u)
 
 
@@ -100,6 +101,8 @@ def motor(p):  # prepara Blender y mantiene vivo el que renderiza
 
 
 def main():
+    if sys.platform == 'darwin' and 'ESTUDIO_SUELTO' not in os.environ:  # el Mac no vuelve a lanzar una app que ya está en marcha: sigue por su cuenta y la app termina, así el icono siempre abre la ventana
+        a = os.path.join(os.path.dirname(os.environ.get('ESTUDIO_PY', '')), 'arranca.py'); subprocess.Popen([sys.executable, a if os.path.exists(a) else R + '/app.py'], env={**os.environ, 'ESTUDIO_SUELTO': '1'}, cwd=R, stdin=subprocess.DEVNULL, stdout=open(R + '/arranque.log', 'w'), stderr=subprocess.STDOUT, start_new_session=True); return
     f = open(R + '/app.lock', 'a+')
     try:
         if WIN: import msvcrt; f.seek(0); msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)

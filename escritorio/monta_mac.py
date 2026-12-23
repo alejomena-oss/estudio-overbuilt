@@ -38,7 +38,7 @@ open(K + '/MacOS/estudio', 'w').write(f'''#!/bin/bash
 R="$(cd "$(dirname "$0")/../Resources" && pwd)"; D="${{ESTUDIO_DATOS:-$HOME/Library/Application Support/EstudioOverbuilt}}"; M="$D/motor"; export PYTHONDONTWRITEBYTECODE=1
 if [ "$(uname -m)" != "{ARQ}" ]; then osascript -e 'display alert "Estudio Overbuilt" message "Esta versión es para otro tipo de Mac. Baja la {'Intel' if ARQ == 'arm64' else 'normal, la de chip Apple'}."'; exit 1; fi
 if [ "$(cat "$M/version" 2>/dev/null)" != "{VER}-{ARQ}" ]; then
-  mkdir -p "$D"; rm -rf "$M" "$M.x"; ditto --noqtn "$R" "$M.x" && printf '%s' "{VER}-{ARQ}" > "$M.x/version" && mv "$M.x" "$M" || {{ osascript -e 'display alert "Estudio Overbuilt" message "No se ha podido preparar. Mira que haya 3 GB libres."'; exit 1; }}
+  osascript -e 'display notification "Preparando la primera vez. Tarda un poco." with title "Estudio Overbuilt"' >/dev/null 2>&1; mkdir -p "$D"; rm -rf "$M" "$M.x"; ditto --noqtn "$R" "$M.x" && printf '%s' "{VER}-{ARQ}" > "$M.x/version" && mv "$M.x" "$M" || {{ osascript -e 'display alert "Estudio Overbuilt" message "No se ha podido preparar. Mira que haya 3 GB libres."'; exit 1; }}
 fi
 exec "$M/python/bin/python3.12" "$M/arranca.py"
 '''); os.chmod(K + '/MacOS/estudio', 0o755)
