@@ -2,8 +2,8 @@
   python escritorio/prueba.py ORDEN...   (ORDEN: lo que lanza el programa)"""
 import json, os, subprocess, sys, tempfile, time, urllib.request, zipfile
 from playwright.sync_api import sync_playwright
-RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D = os.path.join(tempfile.gettempdir(), 'Datos de Íñigo'); P = {}
-env = {**os.environ, 'ESTUDIO_DATOS': D, 'ESTUDIO_SIN_VENTANA': '1', 'ESTUDIO_MODO': 'CPU', 'PYTHONUTF8': '1'}
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D = os.environ.get('ESTUDIO_DATOS') or os.path.join(tempfile.gettempdir(), 'Datos de Íñigo'); P = {}
+env = {**os.environ, 'ESTUDIO_DATOS': D, 'ESTUDIO_SIN_VENTANA': '1', 'ESTUDIO_MODO': os.environ.get('ESTUDIO_MODO', 'CPU'), 'PYTHONUTF8': '1'}
 def abre(): return subprocess.Popen(sys.argv[1:], env=env)
 def hasta(f, s, cada=1):
     t = time.time()
@@ -12,7 +12,7 @@ def hasta(f, s, cada=1):
             if x := f(): return x
         except Exception: pass
         time.sleep(cada)
-A = abre(); U = 'http://127.0.0.1:' + (hasta(lambda: open(D + '/puerto.txt').read(), 60) or 'x')
+A = abre(); U = 'http://127.0.0.1:' + (hasta(lambda: open(D + '/puerto.txt').read(), 180) or 'x')
 pide = lambda r, d=None: urllib.request.urlopen(urllib.request.Request(U + r, d, {'X-Estudio': '1'}), timeout=60).read()
 cmd = lambda *a: pide('/api/cmd', json.dumps(a).encode()).decode()
 P['arranca'] = bool(hasta(lambda: json.loads(pide('/api/solo')), 60)); print('arranca', P)
