@@ -1,6 +1,6 @@
 """Monta el instalador de este sistema en salida/. Lo lanza GitHub Actions: python escritorio/monta.py
 Windows: .exe con Inno Setup, sin administrador. Mac: .dmg con la app para arrastrar a Aplicaciones."""
-import glob, json, os, plistlib, shutil, subprocess, sys, tarfile, urllib.request, io
+import glob, json, os, platform, plistlib, shutil, subprocess, sys, tarfile, urllib.request, io
 A = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.dirname(A); WIN = os.name == 'nt'; MAC = sys.platform == 'darwin'
 N = 'Estudio Overbuilt'; VER = json.load(open(RAIZ + '/programa/version.json', encoding='utf-8'))['num']; T = RAIZ + '/montaje'; S = RAIZ + '/salida'
 run = lambda *a, **k: subprocess.run(a, check=True, **k)
@@ -43,5 +43,5 @@ elif MAC:
     plistlib.dump({'CFBundleName': N, 'CFBundleDisplayName': N, 'CFBundleIdentifier': 'com.overbuilt.programa', 'CFBundleExecutable': 'estudio', 'CFBundleIconFile': 'icono', 'CFBundlePackageType': 'APPL', 'CFBundleShortVersionString': VER, 'CFBundleVersion': VER, 'LSMinimumSystemVersion': '11.0', 'LSUIElement': True}, open(K + '/Info.plist', 'wb'))
     open(K + '/MacOS/estudio', 'w').write('#!/bin/bash\nR="$(cd "$(dirname "$0")/../Resources" && pwd)"\nexport PYTHONDONTWRITEBYTECODE=1\nexec "$R/python/bin/python3.12" "$R/arranca.py"\n'); os.chmod(K + '/MacOS/estudio', 0o755)
     app = f'{T}/{N}.app'; d = T + '/dmg'; os.makedirs(d); run('codesign', '--force', '--deep', '-s', '-', app); run('ditto', app, f'{d}/{N}.app'); os.symlink('/Applications', d + '/Aplicaciones')
-    run('hdiutil', 'create', '-quiet', '-volname', N, '-srcfolder', d, '-ov', '-format', 'UDZO', f'{S}/Estudio-Overbuilt-Mac.dmg')
+    run('hdiutil', 'create', '-quiet', '-volname', N, '-srcfolder', d, '-ov', '-format', 'UDZO', f"{S}/Estudio-Overbuilt-Mac{'' if platform.machine() == 'arm64' else '-Intel'}.dmg")
 for f in os.listdir(S): print(f, round(os.path.getsize(f'{S}/{f}') / 1e6), 'MB')

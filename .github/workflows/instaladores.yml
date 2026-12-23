@@ -3,10 +3,10 @@ on:
   push: {branches: [main], paths: ['programa/**', 'escritorio/**', 'claude/**', '.github/workflows/**']}
   workflow_dispatch:
 concurrency: {group: instaladores, cancel-in-progress: true}
-permissions: {contents: read}
+permissions: {contents: write}
 jobs:
   monta:
-    strategy: {fail-fast: false, matrix: {os: [windows-latest, macos-latest]}}
+    strategy: {fail-fast: false, matrix: {os: [windows-latest, macos-latest, macos-15-intel]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env: {PYTHONIOENCODING: utf-8, PYTHONUTF8: '1', ESTUDIO_PRUEBA_VERSION: '1'}
@@ -19,7 +19,7 @@ jobs:
         run: if (-not (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) { choco install innosetup -y --no-progress }
       - run: python escritorio/monta.py
       - uses: actions/upload-artifact@v4
-        with: {name: 'instalador-${{ runner.os }}', path: salida/*, compression-level: 0}
+        with: {name: 'instalador-${{ matrix.os }}', path: salida/*, compression-level: 0}
       - name: Instalar y probar en Windows
         if: runner.os == 'Windows'
         run: |
@@ -33,23 +33,18 @@ jobs:
       - name: Instalar y probar en Mac
         if: runner.os == 'macOS'
         run: |
-          hdiutil attach -quiet -mountpoint /tmp/dmg salida/Estudio-Overbuilt-Mac.dmg; ls -la /tmp/dmg; ditto "/tmp/dmg/Estudio Overbuilt.app" "/Applications/Estudio Overbuilt.app"; hdiutil detach -quiet /tmp/dmg
+          hdiutil attach -quiet -mountpoint /tmp/dmg salida/*.dmg; ls -la /tmp/dmg; ditto "/tmp/dmg/Estudio Overbuilt.app" "/Applications/Estudio Overbuilt.app"; hdiutil detach -quiet /tmp/dmg
           codesign --verify --deep --strict "/Applications/Estudio Overbuilt.app" && echo firma bien
           python escritorio/prueba.py "/Applications/Estudio Overbuilt.app/Contents/MacOS/estudio"
       - if: always()
         uses: actions/upload-artifact@v4
-        with: {name: 'prueba-${{ runner.os }}', path: "*.png\n*.mp4", if-no-files-found: ignore}
-  publica:
-    needs: monta
-    runs-on: ubuntu-latest
-    permissions: {contents: write}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: {pattern: 'instalador-*', path: salida, merge-multiple: true}
-      - env: {GH_TOKEN: '${{ github.token }}'}
+        with: {name: 'prueba-${{ matrix.os }}', path: "*.png\n*.mp4", if-no-files-found: ignore}
+      # cada sistema se publica en cuanto pasa su prueba
+      - shell: bash
+        env: {GH_TOKEN: '${{ github.token }}'}
         run: |
-          V=v$(python3 -c "import json;print(json.load(open('programa/version.json'))['num'])")
-          python3 -c "import json;print('\n'.join('- '+n for n in json.load(open('programa/version.json'))['notas']))" > notas.md
-          (cd claude && zip -qr ../salida/escenas-overbuilt.skill escenas-overbuilt)
-          gh release view $V >/dev/null 2>&1 && gh release upload $V salida/* --clobber || gh release create $V salida/* -t "Estudio Overbuilt ${V#v}" -F notas.md
+          V=v$(python -c "import json;print(json.load(open('programa/version.json',encoding='utf-8'))['num'])")
+          python -c "import json;open('notas.md','w',encoding='utf-8').write('\n'.join('- '+n for n in json.load(open('programa/version.json',encoding='utf-8'))['notas']))"
+          python -c "import shutil,os;shutil.make_archive('s','zip','claude','escenas-overbuilt');os.replace('s.zip','salida/escenas-overbuilt.skill')"
+          gh release view $V >/dev/null 2>&1 || gh release create $V -t "Estudio Overbuilt ${V#v}" -F notas.md || sleep 5
+          gh release upload $V salida/* --clobber
