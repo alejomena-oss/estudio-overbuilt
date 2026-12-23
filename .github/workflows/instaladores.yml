@@ -1,0 +1,55 @@
+name: instaladores
+on:
+  push: {branches: [main], paths: ['programa/**', 'escritorio/**', '.github/workflows/**']}
+  workflow_dispatch:
+concurrency: {group: instaladores, cancel-in-progress: true}
+permissions: {contents: read}
+jobs:
+  monta:
+    strategy: {fail-fast: false, matrix: {os: [windows-latest, macos-latest]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env: {PYTHONIOENCODING: utf-8, PYTHONUTF8: '1', ESTUDIO_PRUEBA_VERSION: '1'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q uv pillow playwright && playwright install chromium
+      - if: runner.os == 'Windows'
+        run: if (-not (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) { choco install innosetup -y --no-progress }
+      - run: python escritorio/monta.py
+      - uses: actions/upload-artifact@v4
+        with: {name: 'instalador-${{ runner.os }}', path: salida/*, compression-level: 0}
+      - name: Instalar y probar en Windows
+        if: runner.os == 'Windows'
+        run: |
+          Start-Process -Wait (Get-Item salida\*.exe).FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES'
+          $d = "$env:LOCALAPPDATA\Programs\Estudio Overbuilt"
+          Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Estudio Overbuilt.lnk"
+          python escritorio/prueba.py "$d\python\pythonw.exe" "$d\arranca.py"
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Process -Wait "$d\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES'; Start-Sleep 5
+          if (Test-Path "$d\python") { Write-Error 'No se ha desinstalado'; exit 1 }; 'Desinstalado bien'
+      - name: Instalar y probar en Mac
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -quiet -mountpoint /tmp/dmg salida/Estudio-Overbuilt-Mac.dmg; ls -la /tmp/dmg; ditto "/tmp/dmg/Estudio Overbuilt.app" "/Applications/Estudio Overbuilt.app"; hdiutil detach -quiet /tmp/dmg
+          codesign --verify --deep --strict "/Applications/Estudio Overbuilt.app" && echo firma bien
+          python escritorio/prueba.py "/Applications/Estudio Overbuilt.app/Contents/MacOS/estudio"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: 'prueba-${{ runner.os }}', path: "*.png\n*.mp4", if-no-files-found: ignore}
+  publica:
+    needs: monta
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'instalador-*', path: salida, merge-multiple: true}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          V=v$(python3 -c "import json;print(json.load(open('programa/version.json'))['num'])")
+          python3 -c "import json;print('\n'.join('- '+n for n in json.load(open('programa/version.json'))['notas']))" > notas.md
+          (cd claude && zip -qr ../salida/escenas-overbuilt.skill escenas-overbuilt)
+          gh release view $V >/dev/null 2>&1 && gh release upload $V salida/* --clobber || gh release create $V salida/* -t "Estudio Overbuilt ${V#v}" -F notas.md
